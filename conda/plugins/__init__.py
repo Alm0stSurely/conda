@@ -24,121 +24,61 @@ as well as conda's internal implementations of plugins.
 
 """
 
+from __future__ import annotations
+
+import importlib
+import sys
+
 from ..deprecations import deprecated
-from . import types
 from .hookspec import hookimpl
 
 __all__ = ["hookimpl", "types"]
 
-deprecated.constant(
-    "26.3",
-    "26.9",
+_DEPRECATED_TYPES = (
     "CondaAuthHandler",
-    types.CondaAuthHandler,
-    addendum="Use `conda.plugins.types.CondaAuthHandler` instead.",
-)
-deprecated.constant(
-    "26.3",
-    "26.9",
     "CondaEnvironmentSpecifier",
-    types.CondaEnvironmentSpecifier,
-    addendum="Use `conda.plugins.types.CondaEnvironmentSpecifier` instead.",
-)
-deprecated.constant(
-    "26.3",
-    "26.9",
     "CondaHealthCheck",
-    types.CondaHealthCheck,
-    addendum="Use `conda.plugins.types.CondaHealthCheck` instead.",
-)
-deprecated.constant(
-    "26.3",
-    "26.9",
     "CondaPostCommand",
-    types.CondaPostCommand,
-    addendum="Use `conda.plugins.types.CondaPostCommand` instead.",
-)
-deprecated.constant(
-    "26.3",
-    "26.9",
     "CondaPostSolve",
-    types.CondaPostSolve,
-    addendum="Use `conda.plugins.types.CondaPostSolve` instead.",
-)
-deprecated.constant(
-    "26.3",
-    "26.9",
     "CondaPostTransactionAction",
-    types.CondaPostTransactionAction,
-    addendum="Use `conda.plugins.types.CondaPostTransactionAction` instead.",
-)
-deprecated.constant(
-    "26.3",
-    "26.9",
     "CondaPreCommand",
-    types.CondaPreCommand,
-    addendum="Use `conda.plugins.types.CondaPreCommand` instead.",
-)
-deprecated.constant(
-    "26.3",
-    "26.9",
     "CondaPrefixDataLoader",
-    types.CondaPrefixDataLoader,
-    addendum="Use `conda.plugins.types.CondaPrefixDataLoader` instead.",
-)
-deprecated.constant(
-    "26.3",
-    "26.9",
     "CondaPreSolve",
-    types.CondaPreSolve,
-    addendum="Use `conda.plugins.types.CondaPreSolve` instead.",
-)
-deprecated.constant(
-    "26.3",
-    "26.9",
     "CondaPreTransactionAction",
-    types.CondaPreTransactionAction,
-    addendum="Use `conda.plugins.types.CondaPreTransactionAction` instead.",
-)
-deprecated.constant(
-    "26.3",
-    "26.9",
     "CondaReporterBackend",
-    types.CondaReporterBackend,
-    addendum="Use `conda.plugins.types.CondaReporterBackend` instead.",
-)
-deprecated.constant(
-    "26.3",
-    "26.9",
     "CondaRequestHeader",
-    types.CondaRequestHeader,
-    addendum="Use `conda.plugins.types.CondaRequestHeader` instead.",
-)
-deprecated.constant(
-    "26.3",
-    "26.9",
     "CondaSetting",
-    types.CondaSetting,
-    addendum="Use `conda.plugins.types.CondaSetting` instead.",
-)
-deprecated.constant(
-    "26.3",
-    "26.9",
     "CondaSolver",
-    types.CondaSolver,
-    addendum="Use `conda.plugins.types.CondaSolver` instead.",
-)
-deprecated.constant(
-    "26.3",
-    "26.9",
     "CondaSubcommand",
-    types.CondaSubcommand,
-    addendum="Use `conda.plugins.types.CondaSubcommand` instead.",
-)
-deprecated.constant(
-    "26.3",
-    "26.9",
     "CondaVirtualPackage",
-    types.CondaVirtualPackage,
-    addendum="Use `conda.plugins.types.CondaVirtualPackage` instead.",
 )
+
+_deprecated_registered = False
+
+
+def __getattr__(name: str) -> object:
+    global _deprecated_registered
+
+    if name == "types":
+        types = importlib.import_module(".types", package=__package__)
+        sys.modules[__name__].__dict__["types"] = types
+        return types
+
+    if name in _DEPRECATED_TYPES:
+        if not _deprecated_registered:
+            _deprecated_registered = True
+            types = importlib.import_module(".types", package=__package__)
+            for _name in _DEPRECATED_TYPES:
+                deprecated.constant(
+                    "26.3",
+                    "26.9",
+                    _name,
+                    getattr(types, _name),
+                    addendum=f"Use `conda.plugins.types.{_name}` instead.",
+                )
+        # deprecated.constant installs a new __getattr__ on this module that
+        # chains back to the previous one. Re-invoke through the module so that
+        # new __getattr__ (the _ConstantDeprecationRegistry) handles the name.
+        return sys.modules[__name__].__getattr__(name)
+
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")

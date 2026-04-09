@@ -1,0 +1,8 @@
+### Enhancements
+
+* `conda/plugins/__init__.py` no longer eagerly imports `conda.plugins.types`
+  at module load time. The submodule is now loaded on first access via
+  `__getattr__` (PEP 562). Deprecated re-exports (e.g. `conda.plugins.CondaSolver`)
+  are also registered lazily on first access rather than at import time.
+  This removes a 756-line module from the startup import chain for code paths
+  that do not use plugin types directly. (#15867)
