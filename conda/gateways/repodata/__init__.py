@@ -598,7 +598,9 @@ class RepodataCache:
             self.load(state_only=True, binary=binary)
         except (FileNotFoundError, json.JSONDecodeError) as e:
             if isinstance(e, json.JSONDecodeError):
-                log.warning(f"{e.__class__.__name__} loading {self.cache_path_state}")
+                log.warning(
+                    "%s loading %s", e.__class__.__name__, self.cache_path_state
+                )
             self.state.clear()
         return self.state
 

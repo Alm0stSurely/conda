@@ -154,6 +154,6 @@ def execute(args: Namespace, parser: ArgumentParser) -> int:
         rm_rf(script)
     else:
         log = getLogger(__name__)
-        log.warning(f"CONDA_TEST_SAVE_TEMPS :: retaining main_run script {script}")
+        log.warning("CONDA_TEST_SAVE_TEMPS :: retaining main_run script %s", script)
 
     return response.rc
